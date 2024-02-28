@@ -35,4 +35,23 @@ RC(3,0) RC(3,1) RC(3,2) RC(3,3) RC(3,4) RC(3,5)                        RC(3,6) R
 
         diode-direction = "col2row";
     };
+
+    trackballs {
+        compatible = "zmk,keymap-trackballs";
+        trackballs = <&trackball>;
+    };
+};
+
+
+&spi2 {
+    compatible = "nordic,nrf-spim";
+    status = "disabled";
+
+    trackball: trackball@0 {
+        compatible = "pixart,pmw33xx";
+        status = "disabled";
+        reg = <0>;
+        label = "PixArt PMW3389";
+        spi-max-frequency = <2000000>;
+    };
 };
