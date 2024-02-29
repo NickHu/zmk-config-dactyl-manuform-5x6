@@ -1,5 +1,6 @@
 // local custom config
 #define MIRYOKU_NAV_VI
+#define MIRYOKU_KLUDGE_MOUSEKEYSPR
 #define XXX &none
 
 #define MIRYOKU_LAYOUTMAPPING_DACTYL_MANUFORM_5X6( \

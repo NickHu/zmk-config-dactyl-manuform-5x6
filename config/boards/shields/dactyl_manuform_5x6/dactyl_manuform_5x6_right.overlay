@@ -24,12 +24,12 @@
         , <&pro_micro 20 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&pro_micro 19 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&pro_micro 18 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-        , <&pro_micro 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+        , <&pro_micro 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         ;
     col-gpios
-        = <&pro_micro 4 GPIO_ACTIVE_HIGH>
-        , <&pro_micro 5 GPIO_ACTIVE_HIGH>
-        , <&pro_micro 6 GPIO_ACTIVE_HIGH>
+        = <&pro_micro 10 GPIO_ACTIVE_HIGH>
+        , <&pro_micro 16 GPIO_ACTIVE_HIGH>
+        , <&pro_micro 14 GPIO_ACTIVE_HIGH>
         , <&pro_micro 7 GPIO_ACTIVE_HIGH>
         , <&pro_micro 8 GPIO_ACTIVE_HIGH>
         , <&pro_micro 9 GPIO_ACTIVE_HIGH>
@@ -46,14 +46,13 @@
     // pinctrl-0 = <&spi2_default>;
     // pinctrl-1 = <&spi2_sleep>;
     // pinctrl-names = "default", "sleep";
-    sck-pin = <45>;
-    mosi-pin = <28>;
-    miso-pin = <3>;
+    sck-pin = <20>;
+    mosi-pin = <13>;
+    miso-pin = <24>;
+    cs-gpios = <&gpio0 17 GPIO_ACTIVE_LOW>;
 };
 
 &trackball {
     status = "okay";
-    cs-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
-    disable-rest;
-    // motswk-gpios = <&gpioX Y GPIO_ACTIVE_LOW>;
+    irq-gpios = <&gpio0 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 };
