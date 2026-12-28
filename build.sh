@@ -13,7 +13,10 @@ fi
 cp -R "$repo/config" .
 if [[ ! -d .west ]]; then
     west init -l config
+fi
+if [[ ! -f .west/update-complete ]]; then
     west update
+    touch .west/update-complete
 fi
 
 export Zephyr_DIR="$PWD/zephyr/share/zephyr-package/cmake"

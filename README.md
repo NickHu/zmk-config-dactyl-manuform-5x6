@@ -43,3 +43,24 @@ on both halves, then reload both regular images and re-pair.
 Check typing on both sides first. Compare finger motion with the seated
 ball and check both axes. If only a finger tracks, inspect the lens seating,
 sensor-to-ball distance and ball finish before changing the driver.
+
+## Power and diagnostics
+
+Both halves drive P0.05 low at boot to enable the nRFMicro 1.3 charger.
+The pinned ZMK board code checks a legacy board symbol and skips this
+step, so the shared shield declares a GPIO hog. Confirm the controller
+revision and battery wiring before connecting USB.
+
+The Media layer's `EP_TOG` can still cut external power independently
+of RGB. A saved off state can turn the rail off again at startup. If
+motion stops after toggling power, restore the rail and reboot the right
+half with power enabled so it reloads the sensor firmware.
+
+The left half is now central. If the host remembers a right-central
+build, forget the old Bluetooth pairing and pair the left half again.
+Use the reset image only if stale settings prevent reconnection.
+
+For a diagnostic right build, add `-S zmk-usb-logging` before `--` in
+the west build command. Normal builds leave USB logging off. Check the
+right controller's serial log for product 0x47, SROM 0xe8 or SPI errors
+before troubleshooting optics.

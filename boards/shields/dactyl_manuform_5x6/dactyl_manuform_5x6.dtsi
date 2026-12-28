@@ -57,3 +57,12 @@ RC(3,0) RC(3,1) RC(3,2) RC(3,3) RC(3,4) RC(3,5)                        RC(3,6) R
 &uicr {
     nfct-pins-as-gpios;
 };
+
+// nRFMicro 1.3 charger enable. Upstream pinmux still checks the old board symbol.
+&gpio0 {
+    charger-enable {
+        gpio-hog;
+        gpios = <5 GPIO_ACTIVE_HIGH>;
+        output-low;
+    };
+};

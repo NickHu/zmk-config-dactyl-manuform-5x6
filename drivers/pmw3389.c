@@ -7,6 +7,10 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/byteorder.h>
 
+#include <zephyr/logging/log.h>
+
+LOG_MODULE_REGISTER(pmw3389, LOG_LEVEL_INF);
+
 #define NODE DT_DRV_INST(0)
 #define CPI DT_PROP(NODE, cpi)
 BUILD_ASSERT(CPI >= 50 && CPI <= 16000 && CPI % 50 == 0);
@@ -33,6 +37,7 @@ static int transfer(uint8_t reg, uint8_t *data, size_t len, bool write) {
     struct spi_buf_set set = {.buffers = &buf, .count = 1};
     int err = gpio_pin_set_dt(&cs, 1);
     if (err) {
+        LOG_ERR("CS assertion failed (%d)", err);
         return err;
     }
     k_busy_wait(1);
@@ -44,14 +49,17 @@ static int transfer(uint8_t reg, uint8_t *data, size_t len, bool write) {
             err = spi_write(bus, &spi, &set);
         }
     } else if (!err) {
-        k_busy_wait(100);
+        k_busy_wait(160);
         buf.buf = data;
         buf.len = len;
         err = spi_read(bus, &spi, &set);
     }
     k_busy_wait(20);
     int release = gpio_pin_set_dt(&cs, 0);
-    k_busy_wait(120);
+    k_busy_wait(write ? 180 : 120);
+    if (err || release) {
+        LOG_ERR("SPI register 0x%02x failed (%d)", reg, err ? err : release);
+    }
     return err ? err : release;
 }
 
@@ -85,12 +93,22 @@ static void motion_irq(const struct device *port, struct gpio_callback *cb, uint
 
 static int init(const struct device *dev) {
     if (!device_is_ready(bus) || !gpio_is_ready_dt(&cs) || !gpio_is_ready_dt(&motion)) {
+        LOG_ERR("SPI or GPIO unavailable");
         return -ENODEV;
     }
 
-    uint8_t value;
-    if (gpio_pin_configure_dt(&cs, GPIO_OUTPUT_ACTIVE) || gpio_pin_set_dt(&cs, 0) ||
-        gpio_pin_configure_dt(&motion, GPIO_INPUT) || write_reg(0x3a, 0x5a)) {
+    if (gpio_pin_configure_dt(&cs, GPIO_OUTPUT_INACTIVE) ||
+        gpio_pin_configure_dt(&motion, GPIO_INPUT)) {
+        LOG_ERR("GPIO setup failed");
+        return -EIO;
+    }
+
+    // Establish mode 3 idle-high SCK before the sensor sees its first clock.
+    uint8_t value = 0;
+    struct spi_buf dummy = {.buf = &value, .len = 1};
+    const struct spi_buf_set tx = {.buffers = &dummy, .count = 1};
+    if (spi_write(bus, &spi, &tx) || write_reg(0x3a, 0x5a)) {
+        LOG_ERR("SPI startup/reset failed");
         return -EIO;
     }
     k_msleep(50);
@@ -99,7 +117,11 @@ static int init(const struct device *dev) {
             return -EIO;
         }
     }
-    if (transfer(0, &value, 1, false) || value != 0x47) {
+    if (transfer(0, &value, 1, false)) {
+        return -EIO;
+    }
+    if (value != 0x47) {
+        LOG_ERR("Product ID 0x%02x, expected 0x47", value);
         return -ENODEV;
     }
 
@@ -111,7 +133,11 @@ static int init(const struct device *dev) {
         return -EIO;
     }
     k_msleep(1);
-    if (transfer(0x2a, &value, 1, false) || value != 0xe8) {
+    if (transfer(0x2a, &value, 1, false)) {
+        return -EIO;
+    }
+    if (value != 0xe8) {
+        LOG_ERR("SROM ID 0x%02x, expected 0xe8", value);
         return -EIO;
     }
 
@@ -124,8 +150,10 @@ static int init(const struct device *dev) {
     gpio_init_callback(&callback, motion_irq, BIT(motion.pin));
     if (gpio_add_callback(motion.port, &callback) ||
         gpio_pin_interrupt_configure_dt(&motion, GPIO_INT_EDGE_TO_ACTIVE)) {
+        LOG_ERR("MOTION interrupt setup failed");
         return -EIO;
     }
+    LOG_INF("PMW3389 ready (product 0x47, SROM 0xe8)");
     k_work_schedule(&sample, K_NO_WAIT);
     return 0;
 }
