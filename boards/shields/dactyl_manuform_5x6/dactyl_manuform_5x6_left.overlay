@@ -22,3 +22,7 @@
 &led_strip {
     chain-length = <31>;
 };
+
+&trackball_listener {
+  status = "okay";
+};

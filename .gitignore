@@ -1,0 +1,10 @@
+/.cache/
+/.west/
+/build/
+/deps/
+/modules/
+/tools/
+/zmk/
+/miryoku_zmk/
+/zmk-pmw3610-driver/
+/miryoku-layer-reference.*
