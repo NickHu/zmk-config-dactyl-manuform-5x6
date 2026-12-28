@@ -75,7 +75,9 @@ static void read_motion(struct k_work *work) {
     if (!transfer(0x50, burst, sizeof(burst), false)) {
         int16_t x = sys_get_le16(burst + 2);
         int16_t y = sys_get_le16(burst + 4);
-        if (x || y) {
+        // Reject invalid SPI data, missing MOT, and asserted Lift_stat.
+        uint8_t mot = burst[0], obs = burst[1];
+        if (mot != 0xff && obs != 0xff && (mot & BIT(7)) && !(mot & BIT(3)) && (x || y)) {
             const struct device *dev = DEVICE_DT_GET(NODE);
             input_report_rel(dev, INPUT_REL_X, -x, false, K_NO_WAIT);
             input_report_rel(dev, INPUT_REL_Y, y, true, K_NO_WAIT);
