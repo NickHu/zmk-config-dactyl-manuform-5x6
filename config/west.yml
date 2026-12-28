@@ -1,11 +1,16 @@
 manifest:
-  remotes:
-    - name: zmkfirmware
-      url-base: https://github.com/petejohanson
   projects:
     - name: zmk
-      remote: zmkfirmware
-      revision: feat/pointers-move-scroll
+      url: https://github.com/zmkfirmware/zmk
+      revision: 603bc3c75759ae59ead26d7e772f91157833a2e8
       import: app/west.yml
+    - name: miryoku_zmk
+      url: https://github.com/manna-harbour/miryoku_zmk
+      revision: 559aa4beae75cb3206ab411b7da2adb9665c6896
+      path: deps/miryoku_zmk
+    - name: PMW3389DM
+      url: https://github.com/mrjohnk/PMW3389DM
+      revision: c84e21f8e74b43deb8c5db18b02fc6b23e81e7a6
+      path: deps/PMW3389DM
   self:
     path: config

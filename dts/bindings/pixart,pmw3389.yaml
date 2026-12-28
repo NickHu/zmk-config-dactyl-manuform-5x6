@@ -1,0 +1,10 @@
+description: PixArt PMW3389 optical motion sensor
+compatible: "pixart,pmw3389"
+include: spi-device.yaml
+properties:
+  irq-gpios:
+    type: phandle-array
+    required: true
+  cpi:
+    type: int
+    required: true

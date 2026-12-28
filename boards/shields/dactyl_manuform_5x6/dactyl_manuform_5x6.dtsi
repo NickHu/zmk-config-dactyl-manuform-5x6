@@ -1,3 +1,4 @@
+#include "leds.dtsi"
 #include <dt-bindings/zmk/matrix_transform.h>
 
 / {
@@ -31,10 +32,37 @@ RC(3,0) RC(3,1) RC(3,2) RC(3,3) RC(3,4) RC(3,5)                        RC(3,6) R
 
     kscan0: kscan {
         compatible = "zmk,kscan-gpio-matrix";
-        label = "KSCAN";
-
         diode-direction = "col2row";
+        wakeup-source;
+    };
+
+    split_inputs {
+      #address-cells = <1>;
+      #size-cells = <0>;
+
+      trackball_split: trackball_split@0 {
+        compatible = "zmk,input-split";
+        reg = <0>;
+      };
+    };
+
+    trackball_listener: trackball_listener {
+        compatible = "zmk,input-listener";
+        status = "disabled";
+        device = <&trackball_split>;
     };
 };
 
+// Both matrices use D7 and D8 (P0.09 and P0.10).
+&uicr {
+    nfct-pins-as-gpios;
+};
 
+// nRFMicro 1.3 charger enable. Upstream pinmux still checks the old board symbol.
+&gpio0 {
+    charger-enable {
+        gpio-hog;
+        gpios = <5 GPIO_ACTIVE_HIGH>;
+        output-low;
+    };
+};

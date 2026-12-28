@@ -3,15 +3,15 @@ if SHIELD_DACTYL_MANUFORM_5x6_LEFT
     config ZMK_KEYBOARD_NAME
         default "DM-5x6(Left)"
 
+    config ZMK_SPLIT_ROLE_CENTRAL
+        default y
+
 endif
 
 if SHIELD_DACTYL_MANUFORM_5x6_RIGHT
 
     config ZMK_KEYBOARD_NAME
         default "DM-5x6(Right)"
-
-    config ZMK_SPLIT_BLE_ROLE_CENTRAL
-        default y
 
 endif
 
@@ -21,15 +21,3 @@ if SHIELD_DACTYL_MANUFORM_5x6_LEFT || SHIELD_DACTYL_MANUFORM_5x6_RIGHT
         default y
 
 endif
-
-config MOUSE_LAYER_INDEX
-	int "Index of mouse layer"
-	default 1
-
-config SCROLL_LAYER_INDEX
-	int "Index of scroll layer"
-	default 2
-
-config MOUSE_LAYER_ACTIVE_MS
-	int "Amount of milliseconds the mouse layer will be active after using the trackball"
-	default 400
