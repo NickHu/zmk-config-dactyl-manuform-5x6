@@ -52,14 +52,46 @@ N30, N31, K32, K33, K34,                         K35, K36, K37, N38, N39 \
 // Protect the sensor rail while allowing recovery from a saved off state.
 #undef U_EP_TOG
 #define U_EP_TOG &ext_power EP_ON
+
+#ifdef DACTYL_LEFT
+#include <zephyr/dt-bindings/dt-util.h>
+#include "../deps/miryoku_zmk/miryoku/miryoku_behaviors.h"
+// Select by modifier so BASE and EXTRA keep their own tap letters.
+#define IS_SHIFT_LSHFT 1
+#undef U_MT
+#define U_MT(MOD, TAP) COND_CODE_1(IS_SHIFT_##MOD, (&u_mt_shift), (&u_mt)) MOD TAP
+#endif
 #include "../deps/miryoku_zmk/miryoku/miryoku.dtsi"
 
 #ifdef DACTYL_LEFT
+
+&u_mt {
+    flavor = "balanced";
+    quick-tap-ms = <175>;
+    require-prior-idle-ms = <150>;
+};
+
+&u_lt {
+    flavor = "balanced";
+    quick-tap-ms = <175>;
+};
+
 // Keep the underlying keyboard bindings on both pointing layers.
 #define TRANS10 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 #define TRANS61 TRANS10 TRANS10 TRANS10 TRANS10 TRANS10 TRANS10 &trans
 
 / {
+    behaviors {
+        u_mt_shift: u_mt_shift {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <U_TAPPING_TERM>;
+            quick-tap-ms = <175>;
+            bindings = <&kp>, <&kp>;
+        };
+    };
+
     keymap {
         SCROLL {
             display-name = "Scroll";
