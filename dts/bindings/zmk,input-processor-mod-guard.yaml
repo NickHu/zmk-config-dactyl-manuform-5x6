@@ -1,0 +1,8 @@
+description: Skip a two-parameter input processor while modifiers are held
+compatible: "zmk,input-processor-mod-guard"
+include: ip_two_param.yaml
+
+properties:
+  processor:
+    type: phandle
+    required: true

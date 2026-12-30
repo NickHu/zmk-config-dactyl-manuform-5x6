@@ -8,3 +8,6 @@ if(CONFIG_DT_HAS_PIXART_PMW3389_ENABLED)
   zephyr_library_include_directories(${CMAKE_CURRENT_BINARY_DIR})
   zephyr_library_sources(drivers/pmw3389.c)
 endif()
+
+target_sources_ifdef(CONFIG_DT_HAS_ZMK_INPUT_PROCESSOR_MOD_GUARD_ENABLED app PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/drivers/mod_guard.c)

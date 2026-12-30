@@ -4,10 +4,19 @@ Both controllers are nRFMicro 1.3 (nRF52840). The left half handles USB/BLE
 and Miryoku. The right half forwards trackball input over BLE to the left.
 BASE uses Caps Word, TAP uses Caps Lock, and navigation uses VI keys.
 
-After 200 ms without typing, rolling the ball activates Miryoku BUTTON
-for 1.2 seconds after the last movement. The left thumb keys Esc, Space
-and Tab become middle, left and right click. Other keys cancel the layer
-immediately, including right-thumb Delete, Enter and Backspace.
+After 200 ms without typing, rolling the ball with no modifiers held
+activates Miryoku BUTTON for 1.2 seconds after the last movement.
+The left thumb keys Esc, Space and Tab become middle, left and right
+click. The two extra left thumb
+keys also keep BUTTON active until its timeout. Other keys cancel it.
+
+Tap those extra keys for Backspace and Delete as usual. Hold for 200 ms
+before rolling the ball to use either mode outside the TAP layer.
+
+- Hold Backspace for smooth two-axis scrolling. Down scrolls down with
+  standard host settings. Scroll speed depends on host HID support.
+- Hold Delete for Snipe at one-third pointer speed. Movement refreshes
+  BUTTON so you can left-click with the Space thumb while aiming.
 
 The right half waits 5 ms after a motion interrupt and polls every 5 ms
 while motion stays active. It uses the 32,768 Hz cycle counter to measure
