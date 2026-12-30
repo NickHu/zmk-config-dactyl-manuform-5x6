@@ -45,6 +45,20 @@ N30, N31, K32, K33, K34,                         K35, K36, K37, N38, N39 \
                                         &kp LCTRL       &kp LALT            &to U_BASE K35  K36
 
 
-#include "./miryoku/dactyl_manuform_5x6.h"
+#define MIRYOKU_MAPPING MIRYOKU_LAYOUTMAPPING_DACTYL_MANUFORM_5X6
+#include "../deps/miryoku_zmk/miryoku/miryoku_shift_functions.h"
+// Protect the sensor rail while allowing recovery from a saved off state.
+#undef U_EP_TOG
+#define U_EP_TOG &ext_power EP_ON
 #include "../deps/miryoku_zmk/miryoku/miryoku.dtsi"
 
+#include <input/processors/temp_layer.dtsi>
+
+&zip_temp_layer {
+    require-prior-idle-ms = <200>;
+    excluded-positions = <52 53 54>; // Left thumb MCLK, LCLK, RCLK
+};
+
+&trackball_listener {
+    input-processors = <&zip_temp_layer U_BUTTON 1200>;
+};

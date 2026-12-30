@@ -6,16 +6,21 @@ if SHIELD_DACTYL_MANUFORM_5x6_LEFT
     config ZMK_SPLIT_ROLE_CENTRAL
         default y
 
-endif
+    config ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE
+        default 32
 
-if SHIELD_DACTYL_MANUFORM_5x6_RIGHT
+    config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING
+        default y
 
-    config ZMK_KEYBOARD_NAME
-        default "DM-5x6(Right)"
+    config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY
+        default y
 
 endif
 
 if SHIELD_DACTYL_MANUFORM_5x6_LEFT || SHIELD_DACTYL_MANUFORM_5x6_RIGHT
+
+    config GPIO_HOGS
+        default y
 
     config ZMK_SPLIT
         default y

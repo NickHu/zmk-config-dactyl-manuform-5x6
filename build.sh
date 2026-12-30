@@ -10,6 +10,11 @@ if [[ -d .west ]] && ! cmp -s "$repo/config/west.yml" config/west.yml; then
     echo "Manifest changed. Use a fresh workspace." >&2
     exit 1
 fi
+if [[ "$PWD" -ef "$repo" || config -ef "$repo" || ( -e config && ! -d .west ) ]]; then
+    echo "Use a dedicated west workspace." >&2
+    exit 1
+fi
+rm -rf config
 cp -R "$repo/config" .
 if [[ ! -d .west ]]; then
     west init -l config

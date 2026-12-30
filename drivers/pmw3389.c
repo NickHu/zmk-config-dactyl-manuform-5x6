@@ -5,6 +5,7 @@
 #include <zephyr/drivers/spi.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
+#include <zephyr/pm/device.h>
 #include <zephyr/sys/byteorder.h>
 
 #include <zephyr/logging/log.h>
@@ -54,7 +55,7 @@ static int transfer(uint8_t reg, uint8_t *data, size_t len, bool write) {
         buf.len = len;
         err = spi_read(bus, &spi, &set);
     }
-    k_busy_wait(20);
+    k_busy_wait(write ? 40 : 20);
     int release = gpio_pin_set_dt(&cs, 0);
     k_busy_wait(write ? 180 : 120);
     if (err || release) {
@@ -67,30 +68,99 @@ static int write_reg(uint8_t reg, uint8_t value) {
     return transfer(reg, &value, 1, true);
 }
 
+// Coalesce MOTION edges and drain a held line at the same cadence.
+#define SAMPLE_DELAY K_MSEC(5)
+
 static void read_motion(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(sample, read_motion);
 
+struct motion_state {
+    uint32_t last_cycle;
+    int32_t rem_x, rem_y;
+    int16_t pending_y;
+    bool have_cycle, retry_sync;
+};
+
+static struct motion_state state;
+
+// Binary search for floor(sqrt(n)). A 16-bit candidate always squares in uint32_t.
+static uint32_t isqrt(uint32_t n) {
+    uint32_t root = 0;
+    for (uint32_t bit = BIT(15); bit; bit >>= 1) {
+        uint32_t candidate = root | bit;
+        if (candidate * candidate <= n) {
+            root = candidate;
+        }
+    }
+    return root;
+}
+
+static uint32_t sample_interval(uint32_t now) {
+    uint32_t cycles = now - state.last_cycle;
+    uint64_t us = (uint64_t)cycles * 1000000 / CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC;
+    state.last_cycle = now;
+    // After idle, the first IRQ collected only one coalescing window of motion.
+    if (!state.have_cycle || us > 20000) {
+        state.have_cycle = true;
+        return 5000;
+    }
+    return MAX(us, 1000U);
+}
+
+static int32_t gain(int32_t x, int32_t y, uint32_t dt_us) {
+    // Each square fits int32_t, but their sum can reach 2^31.
+    uint32_t distance = isqrt((uint32_t)(x * x) + (uint32_t)(y * y));
+    uint32_t speed = (uint64_t)distance * 1000000 / dt_us;
+    if (speed < 4000) {
+        return 120 + speed * 130 / 4000;
+    }
+    return 250 + MIN(speed - 4000, 12000U) * 300 / 12000;
+}
+
+static int16_t scale(int32_t delta, int32_t factor, int32_t *rem) {
+    int32_t total = delta * factor + *rem;
+    *rem = total % 1000;
+    return CLAMP(total / 1000, INT16_MIN, INT16_MAX);
+}
+
 static void read_motion(struct k_work *work) {
+    const struct device *dev = DEVICE_DT_GET(NODE);
+    if (state.retry_sync) {
+        if (input_report_rel(dev, INPUT_REL_Y, state.pending_y, true, K_NO_WAIT)) {
+            k_work_schedule(&sample, SAMPLE_DELAY);
+            return;
+        }
+        state.retry_sync = false;
+    }
+
     uint8_t burst[6];
+    uint32_t now = k_cycle_get_32();
     if (!transfer(0x50, burst, sizeof(burst), false)) {
         int16_t x = sys_get_le16(burst + 2);
         int16_t y = sys_get_le16(burst + 4);
         // Reject invalid SPI data, missing MOT, and asserted Lift_stat.
         uint8_t mot = burst[0], obs = burst[1];
         if (mot != 0xff && obs != 0xff && (mot & BIT(7)) && !(mot & BIT(3)) && (x || y)) {
-            const struct device *dev = DEVICE_DT_GET(NODE);
-            input_report_rel(dev, INPUT_REL_X, -x, false, K_NO_WAIT);
-            input_report_rel(dev, INPUT_REL_Y, y, true, K_NO_WAIT);
+            int32_t factor = gain(x, y, sample_interval(now));
+            int16_t sx = scale(MIN(-x, INT16_MAX), factor, &state.rem_x);
+            int16_t sy = scale(y, factor, &state.rem_y);
+            // Even a sub-count movement refreshes the central auto-mouse layer.
+            if (input_report_rel(dev, INPUT_REL_X, sx, false, K_NO_WAIT)) {
+                LOG_WRN("Dropped motion frame");
+            } else if (input_report_rel(dev, INPUT_REL_Y, sy, true, K_NO_WAIT)) {
+                state.pending_y = sy;
+                state.retry_sync = true;
+            }
         }
     }
     // MOTION stays low while deltas remain. Another edge is not guaranteed.
-    if (gpio_pin_get_dt(&motion) > 0) {
-        k_work_schedule(&sample, K_MSEC(5));
+    if (state.retry_sync || gpio_pin_get_dt(&motion) > 0) {
+        k_work_schedule(&sample, SAMPLE_DELAY);
     }
 }
 
 static void motion_irq(const struct device *port, struct gpio_callback *cb, uint32_t pins) {
-    k_work_schedule(&sample, K_MSEC(5));
+    k_work_schedule(&sample, SAMPLE_DELAY);
 }
 
 static int init(const struct device *dev) {
@@ -109,7 +179,16 @@ static int init(const struct device *dev) {
     uint8_t value = 0;
     struct spi_buf dummy = {.buf = &value, .len = 1};
     const struct spi_buf_set tx = {.buffers = &dummy, .count = 1};
-    if (spi_write(bus, &spi, &tx) || write_reg(0x3a, 0x5a)) {
+    if (spi_write(bus, &spi, &tx) || gpio_pin_set_dt(&cs, 1)) {
+        return -EIO;
+    }
+    // Pulse NCS to resynchronize the serial port after a warm reset.
+    k_busy_wait(1);
+    if (gpio_pin_set_dt(&cs, 0)) {
+        return -EIO;
+    }
+    k_busy_wait(20);
+    if (write_reg(0x3a, 0x5a)) {
         LOG_ERR("SPI startup/reset failed");
         return -EIO;
     }
@@ -149,6 +228,7 @@ static int init(const struct device *dev) {
         return -EIO;
     }
 
+    state = (struct motion_state){0};
     gpio_init_callback(&callback, motion_irq, BIT(motion.pin));
     if (gpio_add_callback(motion.port, &callback) ||
         gpio_pin_interrupt_configure_dt(&motion, GPIO_INT_EDGE_TO_ACTIVE)) {
@@ -160,5 +240,23 @@ static int init(const struct device *dev) {
     return 0;
 }
 
+static int pm_action(const struct device *dev, enum pm_device_action action) {
+    if (action == PM_DEVICE_ACTION_RESUME) {
+        return init(dev);
+    }
+    if (action != PM_DEVICE_ACTION_SUSPEND) {
+        return -ENOTSUP;
+    }
+    int irq = gpio_pin_interrupt_configure_dt(&motion, GPIO_INT_DISABLE);
+    int cb = gpio_remove_callback(motion.port, &callback);
+    struct k_work_sync sync;
+    k_work_cancel_delayable_sync(&sample, &sync);
+    int cs_err = gpio_pin_configure(cs.port, cs.pin, GPIO_DISCONNECTED);
+    int motion_err = gpio_pin_configure(motion.port, motion.pin, GPIO_DISCONNECTED);
+    return irq || cb || cs_err || motion_err ? -EIO : 0;
+}
+
+PM_DEVICE_DT_INST_DEFINE(0, pm_action);
+
 // Run after ZMK enables external power (POST_KERNEL priority 81).
-DEVICE_DT_INST_DEFINE(0, init, NULL, NULL, NULL, POST_KERNEL, 90, NULL);
+DEVICE_DT_INST_DEFINE(0, init, PM_DEVICE_DT_INST_GET(0), NULL, NULL, POST_KERNEL, 90, NULL);

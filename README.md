@@ -2,14 +2,26 @@
 
 Both controllers are nRFMicro 1.3 (nRF52840). The left half handles USB/BLE
 and Miryoku. The right half forwards trackball input over BLE to the left.
-The keymap keeps the local VI navigation, Caps Lock and thumb changes.
+BASE uses Caps Word, TAP uses Caps Lock, and navigation uses VI keys.
+
+After 200 ms without typing, rolling the ball activates Miryoku BUTTON
+for 1.2 seconds after the last movement. The left thumb keys Esc, Space
+and Tab become middle, left and right click. Other keys cancel the layer
+immediately, including right-thumb Delete, Enter and Backspace.
+
+The right half waits 5 ms after a motion interrupt and polls every 5 ms
+while motion stays active. It uses the 32,768 Hz cycle counter to measure
+2D speed before BLE transmission. After a gap over 20 ms, the first sample
+uses the 5 ms interrupt window. Both axes share
+the same gain, from 0.12× at rest through 0.25× at 4,000 counts/s to a maximum
+of 0.55× at 16,000 counts/s. Fractional movement carries across samples.
 
 ## Build
 
 With west, the Zephyr Python requirements, CMake, Ninja and the Zephyr SDK
 ARM toolchain installed, run `bash build.sh`. The script creates a sibling
 workspace called `dactyl-west`. To choose a separate workspace, pass its
-path as the first argument. Use a new directory when changing the manifest.
+path as the first argument. Each rebuild replaces its config directory. Use a new directory when changing the manifest.
 The script builds three UF2s there and never flashes them.
 
 The manifest pins ZMK, Miryoku and the PMW3389DM example. The local Zephyr
@@ -51,14 +63,11 @@ The pinned ZMK board code checks a legacy board symbol and skips this
 step, so the shared shield declares a GPIO hog. Confirm the controller
 revision and battery wiring before connecting USB.
 
-The Media layer's `EP_TOG` can still cut external power independently
-of RGB. A saved off state can turn the rail off again at startup. If
-motion stops after toggling power, restore the rail and reboot the right
-half with power enabled so it reloads the sensor firmware.
-
-The left half is now central. If the host remembers a right-central
-build, forget the old Bluetooth pairing and pair the left half again.
-Use the reset image only if stale settings prevent reconnection.
+The left controller proxies the right battery level over BLE. RGB turns
+off automatically on idle without cutting sensor power. After deep sleep,
+press a key on the right half to wake the trackball. MEDIA offers only
+external power on. If restoring a saved-off rail, reboot the right half
+after enabling power to reload the sensor firmware.
 
 For a diagnostic right build, add `-S zmk-usb-logging` before `--` in
 the west build command. Normal builds leave USB logging off. Check the
