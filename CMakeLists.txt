@@ -11,3 +11,5 @@ endif()
 
 target_sources_ifdef(CONFIG_DT_HAS_ZMK_INPUT_PROCESSOR_MOD_GUARD_ENABLED app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/drivers/mod_guard.c)
+target_sources_ifdef(CONFIG_DT_HAS_DACTYL_TRACKBALL_CARET_ENABLED app PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/drivers/trackball_caret.c)

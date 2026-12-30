@@ -1,0 +1,9 @@
+description: Convert relative trackball motion to arrow taps
+compatible: "dactyl,trackball-caret"
+include: ip_zero_param.yaml
+
+properties:
+  step-threshold:
+    type: int
+    default: 32
+    description: Counts of dominant-axis movement per arrow tap

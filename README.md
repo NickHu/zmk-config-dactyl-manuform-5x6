@@ -22,8 +22,9 @@ before rolling the ball to use either mode outside the TAP layer.
 
 - Hold Backspace for smooth two-axis scrolling. Down scrolls down with
   standard host settings. Scroll speed depends on host HID support.
-- Hold Delete for Snipe at one-third pointer speed. Movement refreshes
-  BUTTON so you can left-click with the Space thumb while aiming.
+- Hold Delete to move the text caret with the ball. Each 32 counts on
+  the dominant axis sends an arrow key. Hold Shift to select text or
+  Ctrl to jump by word in editors that support those shortcuts.
 
 The right half waits 5 ms after a motion interrupt and polls every 5 ms
 while motion stays active. It uses the 32,768 Hz cycle counter to measure
