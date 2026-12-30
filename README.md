@@ -6,10 +6,10 @@ BASE uses Caps Word, TAP uses Caps Lock, and navigation uses VI keys.
 
 Mod-taps and layer-taps use balanced hold-tap with a 200 ms tapping term.
 Pressing and releasing another key during the hold selects the hold action.
-Tap and press the same key again within 175 ms to repeat its tap action.
-GUI, Alt and Ctrl mod-taps force a tap within 150 ms of typing. Shift
-mod-taps and thumb layers stay available mid-word for fast capitalization
-and layer changes.
+Layer-taps and non-Shift mod-taps use a 175 ms quick-tap window for repeats.
+GUI, Alt and Ctrl mod-taps also force a tap within 150 ms of typing.
+Shift mod-taps skip both rules so you can tap T and immediately hold it
+for Shift, as in `that?`.
 
 After 200 ms without typing, rolling the ball with no modifiers held
 activates Miryoku BUTTON for 1.2 seconds after the last movement.

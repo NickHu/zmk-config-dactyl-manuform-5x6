@@ -87,7 +87,6 @@ N30, N31, K32, K33, K34,                         K35, K36, K37, N38, N39 \
             #binding-cells = <2>;
             flavor = "balanced";
             tapping-term-ms = <U_TAPPING_TERM>;
-            quick-tap-ms = <175>;
             bindings = <&kp>, <&kp>;
         };
     };
