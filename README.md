@@ -82,9 +82,10 @@ revision and battery wiring before connecting USB.
 
 The left controller proxies the right battery level over BLE. RGB turns
 off automatically on idle without cutting sensor power. After deep sleep,
-press a key on the right half to wake the trackball. MEDIA offers only
-external power on. If restoring a saved-off rail, reboot the right half
-after enabling power to reload the sensor firmware.
+press a key on the right half to wake the trackball.
+
+Hold the left thumb Esc (MEDIA) and tap O to send F13. Bind F13 on the
+host to toggle audio output devices.
 
 For a diagnostic right build, add `-S zmk-usb-logging` before `--` in
 the west build command. Normal builds leave USB logging off. Check the

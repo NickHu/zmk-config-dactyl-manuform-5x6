@@ -49,9 +49,8 @@ N30, N31, K32, K33, K34,                         K35, K36, K37, N38, N39 \
 
 #define MIRYOKU_MAPPING MIRYOKU_LAYOUTMAPPING_DACTYL_MANUFORM_5X6
 #include "../deps/miryoku_zmk/miryoku/miryoku_shift_functions.h"
-// Protect the sensor rail while allowing recovery from a saved off state.
 #undef U_EP_TOG
-#define U_EP_TOG &ext_power EP_ON
+#define U_EP_TOG &kp F13
 
 #ifdef DACTYL_LEFT
 #include <zephyr/dt-bindings/dt-util.h>
